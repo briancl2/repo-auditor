@@ -17,6 +17,10 @@ maintenance, and recovery burden. Research, plans, orchestration, measurement,
 memory, governance, and artifacts are means unless one is the explicitly named
 outcome.
 
+Within the operator's priorities, weigh the benefit of the work chosen against
+the cost of delaying other eligible outcomes that use the same scarce resources.
+Ease of measurement alone gives an activity no priority.
+
 ### 2. Preserve operator sovereignty and explicit consequential authority
 
 The newest explicit, applicable operator instruction controls the outcome,

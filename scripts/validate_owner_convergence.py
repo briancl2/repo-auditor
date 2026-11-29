@@ -18,6 +18,7 @@ CORE_INVENTORY_PATH = "docs/live-capability-inventory.md"
 EXPECTED_BASE = "e8b42763eb3e323d0e0238e84fe81c4c87898627"
 EXPECTED_CORE = "9da7b41b83a10b9fd71ad24b0529a50425a8d373"
 EXPECTED_CORE_INVENTORY_BLOB = "03bbce3d717eaa0e9d58426e4b4e1ccf127c858f"
+RATIFIED_CONSTITUTION_BLOB = "b92525a90d8f278c9a5ce835543ba58fda05ae04"
 OWNER_ROUTE = ".agents/skills/repo-auditor-owner-settlement/SKILL.md"
 ACTIVE_AUTHORITY = ("AGENTS.md", "README.md")
 RETIRED_ACTIVE_TOKENS = (
@@ -333,8 +334,9 @@ def validate_base_delta(
     for path in schema_paths:
         if base.get(path) != index[path].sha:
             raise ConvergenceError(f"retained schema bytes changed: {path}")
-    if base.get("CONSTITUTION.md") != index["CONSTITUTION.md"].sha:
-        raise ConvergenceError("CONSTITUTION.md bytes changed from rollback base")
+    constitution = index.get("CONSTITUTION.md")
+    if constitution is None or constitution.mode != "100644" or constitution.sha != RATIFIED_CONSTITUTION_BLOB:
+        raise ConvergenceError("CONSTITUTION.md does not match the ratified shared floor")
     return {
         "base_paths": len(base),
         "deleted_paths": len(deleted),
