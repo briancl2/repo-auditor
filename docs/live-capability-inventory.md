@@ -67,6 +67,7 @@ Every new path must also be named here.
 |---|---|
 | `.github/workflows/ci.yml` | exact owner/core base pins |
 | `AGENTS.md` | compact ordinary-task contract |
+| `CONSTITUTION.md` | ratified shared Constitution v1.1 |
 | `Makefile` | owner/core convergence defaults |
 | `detection-signatures/DS-43-plus.md` | retired and narrowed AS documentation |
 | `docs/agent-operations.md` | current runtime and fixture scope |
@@ -99,6 +100,10 @@ recoverable Git operations; they are not an active rollback control plane.
 | `tests/test-codex-native-runtime-readiness-evidence-gap.sh` | `tests/test-compact-ordinary-task-signatures.sh` | `git restore --source e8b42763eb3e323d0e0238e84fe81c4c87898627 -- tests/test-codex-native-runtime-readiness-evidence-gap.sh` |
 
 ## Boundaries
+
+- The active shared Constitution is validated by its ratified blob identity.
+  The older rollback base retains its original constitution for historical
+  context.
 
 - Audit product, detector, fixture, schema, privacy, recovery, and fail-closed
   semantics are unchanged unless an allowed candidate path explicitly says

@@ -24,12 +24,12 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      # Owner convergence is frozen to issue #225's exact starting main. A
-      # successor owner change must deliberately re-pin this invariant.
+      # The ratified Constitution v1.1 distribution uses this exact main base.
+      # A successor owner change must deliberately re-pin this invariant.
       - name: Verify frozen owner base
         env:
-          EVENT_OWNER_BASE: ${{ github.event.pull_request.base.sha || '8b98388dac1ba070d61d8abdb1d4b46c7b85fe01' }}
-          EXPECTED_OWNER_BASE: 8b98388dac1ba070d61d8abdb1d4b46c7b85fe01
+          EVENT_OWNER_BASE: ${{ github.event.pull_request.base.sha || 'f9e046aad7f8508a6656cd1949b52d03caa99471' }}
+          EXPECTED_OWNER_BASE: f9e046aad7f8508a6656cd1949b52d03caa99471
         run: test "$EVENT_OWNER_BASE" = "$EXPECTED_OWNER_BASE"
       - name: Check out frozen compatible core baseline
         uses: actions/checkout@v4
