@@ -6,7 +6,7 @@
 |---|---|---|
 | TARGET | Yes | Path to target repository (absolute recommended) |
 | OUTPUT_DIR | Yes | Path to output directory (will be created; absolute recommended) |
-| MODE | No | `standard` (default) or `deep` |
+| MODE | No | `standard` (default); `deep` is retired (exit 69) |
 | SNAPSHOT_DIR | Snapshot mode only | Directory to create for an explicit clean HEAD snapshot |
 
 ## External critique profile evidence
@@ -92,10 +92,24 @@ inventory scan limits.
 | 1 | Invalid arguments (missing TARGET or OUTPUT_DIR) |
 | 2 | Target not found or not a directory |
 | 3 | Tool failure (partial artifacts may exist) |
+| 69 | Retired deep invocation; no scan, output or current-run receipt |
 
 ## Run Receipt and Partial Artifacts
 
-Every invocation that has an output directory writes `AUDIT_RUN_RECEIPT.json`.
+Once a standard invocation passes argument validation and begins its audit,
+it writes `AUDIT_RUN_RECEIPT.json`. A rejected deep invocation (direct script
+exit 69; nonzero Make status) leaves existing
+output untouched and produces no current-run receipt. A previously completed
+receipt in that directory must not be attributed to the rejected request.
+
+The maximum-run policy remains 900 seconds. Standard mode's existing
+`AUDIT_RUN_TIMEOUT` validation is not an implemented whole-run timer. A
+supervised synthetic control accepted `1` but completed after 13.519 seconds;
+[#233](https://github.com/briancl2/repo-auditor/issues/233) owns deadline
+enforcement. Until resolved, use external foreground supervision within the
+policy limit; neither a completed receipt nor a validated timeout value proves
+the standard process was automatically time-bounded. The retired deep worker
+does not supply that guarantee for standard mode.
 The receipt is the authoritative way for consumers to distinguish complete,
 partial, and failed audit runs without inferring status from file presence alone.
 
@@ -318,12 +332,11 @@ bash scripts/repo-auditor.sh /path/to/target /path/to/output
 python3 scripts/audit-clean-head-snapshot.py /path/to/target /path/to/output --snapshot-dir /path/to/snapshot
 ```
 
-### Agent (copilot CLI)
-```bash
-cd ~/repos/repo-auditor && copilot --model claude-haiku-4.5 \
-  -p "Read .agents/repo-auditor.agent.md. Audit /path/to/target. Output: /path/to/output/." \
-  --allow-all --no-ask-user
-```
+### Operating agent
+
+Use the operating Codex agent for any explicitly selected semantic interpretation.
+The product's ordinary audit remains deterministic. There is no nested Copilot
+dispatch, setup command, model fallback or automatic deep campaign.
 
 ## Version
 - Contract: 1.0

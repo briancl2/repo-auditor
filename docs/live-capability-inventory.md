@@ -24,7 +24,7 @@ Every cached index path must match exactly one row. Evidence uses
 | `LEARNINGS.md` | historical stable learning | `AGENTS.md::LEARNINGS.md` |
 | `.gitignore` | generated-noise exclusion | `docs/agent-operations.md::.gitignore` |
 | `.github/workflows/*.yml` | required native CI | `README.md::Pre-commit gate` |
-| `.agents/*.agent.md` | bounded deep-mode audit agents | `docs/agent-operations.md::.agents/*.agent.md` |
+| `.agents/*.agent.md` | historical domain instructions; dispatch retired | `docs/agent-operations.md::.agents/*.agent.md` |
 | `.agents/skills/detection-signatures/**` | detector semantics skill | `docs/agent-operations.md::.agents/skills/detection-signatures/` |
 | `.agents/skills/pre-scanning/**` | deterministic pre-scan skill | `docs/agent-operations.md::.agents/skills/pre-scanning/` |
 | `.agents/skills/reviewing-code-locally/**` | staged-diff review skill | `Makefile::.agents/skills/reviewing-code-locally/scripts/local_review.sh` |
@@ -51,7 +51,7 @@ the core caller evidence remains valid. `citation-only` has no local copy.
 
 | Core export | Core blob | Auditor caller | Mode |
 |---|---|---|---|
-| `.agents/skills/reviewing-code-locally/scripts/local_review.sh` | `7deaec6f5a9f206cd776a2f0aa75d4694e90f567` | `Makefile::.agents/skills/reviewing-code-locally/scripts/local_review.sh` | `owner-extension:2b6a429f587381858df5d462757d418cf3748b8d` |
+| `.agents/skills/reviewing-code-locally/scripts/local_review.sh` | `7deaec6f5a9f206cd776a2f0aa75d4694e90f567` | `Makefile::.agents/skills/reviewing-code-locally/scripts/local_review.sh` | `citation-only` |
 | `schemas/FINDINGS.schema.json` | `085a65b00aac17da563c694e2139d392732835c3` | `tests/test-auditor-schemas.sh::schemas/FINDINGS.schema.json` | `owner-extension:95e43b830f4f72cc484e9ea3ba5cd3772da7d90d` |
 | `schemas/SCORECARD.schema.json` | `32cbc2fe6c6f15059829a3a58babbda86c8ebb58` | `docs/invocation-contract.md::schemas/SCORECARD.schema.json` | `owner-extension:3d89b1ed54de405482cbafa163f1562e0a50570f` |
 | `scripts/validate-floor-receipt.sh` | `5dbea3ca029b1fca77844bbb01c24fe016c65f8f` | `tests/test-floor-receipt-conformance.sh::scripts/validate-floor-receipt.sh` | `exact-copy` |
@@ -68,7 +68,7 @@ Every new path must also be named here.
 | `.github/workflows/ci.yml` | exact owner/core base pins |
 | `AGENTS.md` | compact ordinary-task contract |
 | `CONSTITUTION.md` | ratified shared Constitution v1.1 |
-| `Makefile` | owner/core convergence defaults |
+| `Makefile` | owner/core convergence defaults and immutable review binding |
 | `detection-signatures/DS-43-plus.md` | retired and narrowed AS documentation |
 | `docs/agent-operations.md` | current runtime and fixture scope |
 | `docs/invocation-contract.md` | AS-08 owner-profile evidence and historical receipt scope |
@@ -77,17 +77,20 @@ Every new path must also be named here.
 | `scripts/check.sh` | current script count and convergence defaults |
 | `scripts/detect-automation-theater.sh` | zero-match counting repair |
 | `scripts/detect-new-signatures.sh` | retired runner entries |
-| `scripts/repo-auditor.sh` | deep dispatch failure propagation |
+| `scripts/repo-auditor.sh` | deterministic audit; unused Copilot dispatch retired |
 | `scripts/replay-work-management-signatures.py` | retained work-management runner entries |
 | `scripts/validate_owner_convergence.py` | current owner/core identities |
 | `tests/test-as-signatures.sh` | active family registry and smoke fixtures |
-| `tests/test-audit-deep-activation.sh` | deep caller semantic regression fixture |
+| `tests/test-audit-deep-activation.sh` | retired deep entry fails before target/output/provider activity |
 | `tests/test-capability-placement-gap.sh` | narrowed AS-43 behavior fixtures |
 | `tests/test-external-critique-health.sh` | AS-08 supported, conflicting, missing-effort, foreign, and unresolved profile controls |
 | `tests/test-compact-ordinary-task-signatures.sh` | compact ordinary-task and retained-risk fixtures |
 | `tests/test-owner-convergence.sh` | current convergence receipts |
 | `tests/test-work-management-replay.sh` | retained work-management replay fixtures |
-
+| `.agents/skills/reviewing-code-locally/SKILL.md` | pinned Core external review instructions |
+| `README.md` | current deterministic and Codex review entries |
+| `scripts/review-staged.sh` | owner binding to published Core review edition |
+| `tests/test-review-gate-stdin-timeout.sh` | owner binding and no-fallback regressions |
 
 ## Removed-name successor and rollback map
 
@@ -96,6 +99,8 @@ recoverable Git operations; they are not an active rollback control plane.
 
 | Removed pattern | Successor | Rollback |
 |---|---|---|
+| `.agents/skills/reviewing-code-locally/scripts/local_review.sh` | `scripts/review-staged.sh` | `git restore --source e8b42763eb3e323d0e0238e84fe81c4c87898627 -- .agents/skills/reviewing-code-locally/scripts/local_review.sh` (historical inspection only; not execution rollback) |
+| `.agents/skills/reviewing-code-locally/references/review-prompt.md` | `scripts/review-staged.sh` | `git restore --source e8b42763eb3e323d0e0238e84fe81c4c87898627 -- .agents/skills/reviewing-code-locally/references/review-prompt.md` (historical inspection only; not execution rollback) |
 | `scripts/detect-as-issue164-runtime-drift.sh` | `scripts/detect-as-goal-runtime-evidence-gap.sh` | `git restore --source e8b42763eb3e323d0e0238e84fe81c4c87898627 -- scripts/detect-as-issue164-runtime-drift.sh` |
 | `scripts/detect-as-codex-native-runtime-readiness-evidence-gap.sh` | `scripts/detect-as-goal-runtime-evidence-gap.sh` | `git restore --source e8b42763eb3e323d0e0238e84fe81c4c87898627 -- scripts/detect-as-codex-native-runtime-readiness-evidence-gap.sh` |
 | `tests/test-issue164-runtime-drift.sh` | `tests/test-compact-ordinary-task-signatures.sh` | `git restore --source e8b42763eb3e323d0e0238e84fe81c4c87898627 -- tests/test-issue164-runtime-drift.sh` |
@@ -127,3 +132,13 @@ recoverable Git operations; they are not an active rollback control plane.
 - This package creates no controller, registry, dashboard, roadmap, execution
   ledger, updater, scheduler, queue, daemon, background process, target
   mutation, or auto-merge route.
+
+
+## Current independent review dependency
+
+The older compatible Core baseline above remains for schemas and retained
+exports. The review executable export is citation-only, with no local legacy
+copy. Its actual runtime edition is separately pinned at
+7a74264e8e36e9e34804883710dd04ed73a679fe by scripts/review-staged.sh.
+Core owns the runner, rubric and tool isolation; Auditor owns this binding and
+maintainer receiving. This does not migrate unrelated baseline exports.

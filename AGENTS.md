@@ -7,7 +7,8 @@ meaning.
 ## Product boundary
 
 `repo-auditor` is a read-only repository audit product. Standard mode is
-deterministic; deep mode is opt-in. It emits bounded findings, scorecards,
+deterministic; the unused Copilot deep dispatch is retired and stops before
+target/output activity. It emits bounded findings, scorecards,
 pre-scan evidence, and human-readable reports. Scores and maturity labels are
 diagnostic proxies, never constitutional authority or target mutation
 authority.
@@ -38,6 +39,11 @@ For every owner change:
    `make validate`.
 5. Run `make review` on the whole staged diff. Resolve CRITICAL and HIGH
    findings; disposition lower-severity advice without widening scope.
+   This uses the pinned Core Codex reviewer via `scripts/review-staged.sh`.
+   `CORE_REVIEW_PACKAGE` may select a Core checkout containing the pinned
+   edition; otherwise `~/repos/repo-agent-core` is used. There is no Copilot or
+   provider fallback. When changing this binding/Makefile, use the documented
+   immutable external Core launcher to review the actual final index.
 6. Require the applicable GitHub checks and review on the exact head.
 7. Merge only with owner authority, then verify issue, pull request, merge,
    default-branch, and immutable behavior readback.
@@ -78,7 +84,7 @@ authorize browser, cookie, scraping, or alternate-account fallbacks.
 make audit TARGET=~/repos/some-repo
 make audit-snapshot TARGET=~/repos/some-repo OUTPUT_DIR=./audit-output SNAPSHOT_DIR=./audit-snapshot
 make audit-quick TARGET=~/repos/some-repo
-make audit-deep TARGET=~/repos/some-repo
+# make audit-deep is retired (nonzero Make status; direct script exits 69)
 make measure-dual-inventory-cap-curve TARGET=~/repos/some-repo OUTPUT_DIR=<dir> CAPS=200,1000,2500,5000
 make token-efficiency-measure OUTPUT_DIR=<dir>
 make check
