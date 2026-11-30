@@ -20,6 +20,11 @@ UNRELATED_XHIGH_REPO="$TMPDIR/unrelated-xhigh"
 HISTORICAL_PROFILE_REPO="$TMPDIR/historical-profile"
 UNRELATED_GPT_REPO="$TMPDIR/unrelated-gpt"
 PROFILE_PROSE_REPO="$TMPDIR/profile-prose"
+OWNER_PROFILE_REPO="$TMPDIR/owner-profile"
+UNKNOWN_PROFILE_REPO="$TMPDIR/unknown-profile"
+FOREIGN_PROFILE_REPO="$TMPDIR/foreign-profile"
+MISSING_EFFORT_REPO="$TMPDIR/missing-effort"
+SUPPORTED_LEGACY_REPO="$TMPDIR/supported-legacy"
 
 mkdir -p "$MISSING_REPO/docs"
 mkdir -p "$CLEAN_REPO/.github/prompts"
@@ -173,13 +178,59 @@ write_current_profile "$UNRELATED_XHIGH_REPO"
 write_current_profile "$HISTORICAL_PROFILE_REPO"
 write_current_profile "$UNRELATED_GPT_REPO"
 write_current_profile "$PROFILE_PROSE_REPO"
+write_current_profile "$BMA_LEGACY_PROFILE_REPO"
+mkdir -p "$VAULT_LEGACY_PROFILE_REPO/.github/skills/seeking-external-critique"
+cp "$CURRENT_PROFILE_REPO/.agents/skills/external-critique/SKILL.md" \
+  "$VAULT_LEGACY_PROFILE_REPO/.github/skills/seeking-external-critique/SKILL.md"
+
+for repo in "$OWNER_PROFILE_REPO" "$UNKNOWN_PROFILE_REPO" "$FOREIGN_PROFILE_REPO" "$MISSING_EFFORT_REPO" "$SUPPORTED_LEGACY_REPO"; do
+  mkdir -p "$repo/.agents/skills/external-critique/scripts"
+done
+cat > "$OWNER_PROFILE_REPO/.agents/skills/external-critique/SKILL.md" <<EOF
+# External Critique
+$role_rule
+The default critic is pinned claude-opus-5-5|max.
+The latest-panel configured profile includes claude-sonnet-5-5|high.
+EOF
+cat > "$OWNER_PROFILE_REPO/.agents/skills/external-critique/scripts/external_critique.sh" <<'EOF'
+DEFAULT_SINGLE_MODEL="claude-opus-5-5"
+DEFAULT_SINGLE_EFFORT="max"
+case "$RUN_MODE" in
+latest-panel)
+append_run "claude-sonnet-5-5" "high"
+;;
+esac
+EOF
+cat > "$UNKNOWN_PROFILE_REPO/.agents/skills/external-critique/scripts/external_critique.sh" <<EOF
+# $role_rule
+append_run "claude-opus-9-1" "max"
+EOF
+cp "$UNKNOWN_PROFILE_REPO/.agents/skills/external-critique/scripts/external_critique.sh" \
+  "$FOREIGN_PROFILE_REPO/.agents/skills/external-critique/scripts/external_critique.sh"
+mkdir -p "$FOREIGN_PROFILE_REPO/.agents/skills/foreign-critique"
+cp "$OWNER_PROFILE_REPO/.agents/skills/external-critique/SKILL.md" \
+  "$FOREIGN_PROFILE_REPO/.agents/skills/foreign-critique/SKILL.md"
+write_current_profile "$MISSING_EFFORT_REPO"
+cat > "$MISSING_EFFORT_REPO/.agents/skills/external-critique/scripts/external_critique.sh" <<'EOF'
+CRITIC_MODEL="claude-opus-4.8"
+EOF
+cat > "$SUPPORTED_LEGACY_REPO/.agents/skills/external-critique/SKILL.md" <<EOF
+# External Critique
+$role_rule
+The external-critique-profile default configured slot is gpt-5.5|xhigh.
+EOF
+cat > "$SUPPORTED_LEGACY_REPO/.agents/skills/external-critique/scripts/external_critique.sh" <<'EOF'
+DEFAULT_SINGLE_MODEL="gpt-5.5"
+DEFAULT_SINGLE_EFFORT="xhigh"
+EOF
 
 cat > "$BMA_LEGACY_PROFILE_REPO/.agents/skills/external-critique/scripts/external_critique.sh" <<EOF
 #!/usr/bin/env bash
 # $role_rule
 append_run "claude-opus-4.8" "max"
 append_run "gemini-3.1-pro-preview" "high"
-append_run "gpt-5.5" "xhigh"
+DEFAULT_SINGLE_MODEL="gpt-5.5"
+DEFAULT_SINGLE_EFFORT="xhigh"
 EOF
 
 cat > "$VAULT_LEGACY_PROFILE_REPO/.github/skills/seeking-external-critique/scripts/external_critique.sh" <<EOF
@@ -275,7 +326,7 @@ cat > "$ROLE_REPO/.github/agents/external-critic.agent.md" <<EOF
 $role_rule
 EOF
 
-python3 - "$REPO_ROOT" "$MISSING_REPO" "$CLEAN_REPO" "$DRIFT_REPO" "$ROLE_REPO" "$PROMPT_ONLY_DRIFT_REPO" "$MODEL_RUNTIME_REPO" "$CURRENT_PROFILE_REPO" "$BMA_LEGACY_PROFILE_REPO" "$VAULT_LEGACY_PROFILE_REPO" "$UNRELATED_XHIGH_REPO" "$HISTORICAL_PROFILE_REPO" "$UNRELATED_GPT_REPO" "$PROFILE_PROSE_REPO" <<'PY'
+python3 - "$REPO_ROOT" "$MISSING_REPO" "$CLEAN_REPO" "$DRIFT_REPO" "$ROLE_REPO" "$PROMPT_ONLY_DRIFT_REPO" "$MODEL_RUNTIME_REPO" "$CURRENT_PROFILE_REPO" "$BMA_LEGACY_PROFILE_REPO" "$VAULT_LEGACY_PROFILE_REPO" "$UNRELATED_XHIGH_REPO" "$HISTORICAL_PROFILE_REPO" "$UNRELATED_GPT_REPO" "$PROFILE_PROSE_REPO" "$OWNER_PROFILE_REPO" "$UNKNOWN_PROFILE_REPO" "$FOREIGN_PROFILE_REPO" "$MISSING_EFFORT_REPO" "$SUPPORTED_LEGACY_REPO" <<'PY'
 import json
 import subprocess
 import sys
@@ -296,6 +347,7 @@ import sys
     unrelated_gpt_repo,
     profile_prose_repo,
 ) = sys.argv[1:15]
+owner_profile_repo, unknown_profile_repo, foreign_profile_repo, missing_effort_repo, supported_legacy_repo = sys.argv[15:20]
 
 
 def run(repo):
@@ -427,6 +479,8 @@ assert current_profile["signals"]["detected_model_effort_pairs"] == [
     ".agents/skills/external-critique/SKILL.md=>gpt-5.6-sol|max",
 ], current_profile
 assert current_profile["signals"]["evidence_class_counts"]["stale_critique_profile"] == 0, current_profile
+assert current_profile["signals"]["canonical_model_effort_pairs_scope"] == "historical_reference_only"
+assert current_profile["signals"]["provider_availability"] == "not_evaluated"
 
 bma_legacy = run(bma_legacy_profile_repo)
 bma_counts = bma_legacy["signals"]["evidence_class_counts"]
@@ -469,6 +523,116 @@ profile_prose = run(profile_prose_repo)
 assert profile_prose["fired"] is False, profile_prose
 assert profile_prose["signals"]["evidence_class_counts"]["legacy_gpt_critique_slot"] == 0, profile_prose
 assert "docs/model-policy.md" not in profile_prose["signals"]["live_external_critique_mechanism_paths"], profile_prose
+
+owner = run(owner_profile_repo)
+assert owner["fired"] is False, owner
+assert owner["signals"]["stale_critique_profile_evidence"] == [], owner
+assert owner["signals"]["detected_model_effort_pairs"] == [
+    ".agents/skills/external-critique/SKILL.md=>claude-opus-5-5|max",
+    ".agents/skills/external-critique/SKILL.md=>claude-sonnet-5-5|high",
+    ".agents/skills/external-critique/scripts/external_critique.sh=>claude-opus-5-5|max",
+    ".agents/skills/external-critique/scripts/external_critique.sh=>claude-sonnet-5-5|high",
+], owner
+assert all(row["disposition"] == "owner_declared_supported"
+           and row["owner_profile_paths"] == [".agents/skills/external-critique/SKILL.md"]
+           for row in owner["signals"]["critique_profile_assessments"]), owner
+
+unknown = run(unknown_profile_repo)
+assert unknown["fired"] is True, unknown
+assert unknown["signals"]["stale_critique_profile_evidence"] == [], unknown
+assert unknown["signals"]["critique_profile_assessments"][0]["disposition"] == "unresolved_no_owner_profile", unknown
+assert unknown["signals"]["unresolved_critique_profile_paths"] == [
+    ".agents/skills/external-critique/scripts/external_critique.sh",
+], unknown
+
+foreign = run(foreign_profile_repo)
+runner = [row for row in foreign["signals"]["critique_profile_assessments"]
+          if row["path"].endswith(".sh")][0]
+assert runner["disposition"] == "unresolved_no_owner_profile", foreign
+assert runner["owner_profile_paths"] == [], foreign
+assert foreign["signals"]["stale_critique_profile_evidence"] == [], foreign
+
+missing_effort = run(missing_effort_repo)
+assert missing_effort["fired"] is True, missing_effort
+assert missing_effort["signals"]["evidence_class_counts"]["missing_explicit_critique_effort"] == 1, missing_effort
+assert any(row["disposition"] == "unresolved_missing_effort"
+           for row in missing_effort["signals"]["critique_profile_assessments"]), missing_effort
+
+supported_legacy = run(supported_legacy_repo)
+assert supported_legacy["fired"] is False, supported_legacy
+assert supported_legacy["signals"]["evidence_class_counts"]["legacy_gpt_critique_slot"] == 2, supported_legacy
+assert "legacy_gpt_critique_slot" not in supported_legacy["signals"]["active_evidence_classes"], supported_legacy
+assert all(row["disposition"] == "owner_declared_supported"
+           for row in supported_legacy["signals"]["critique_profile_assessments"]), supported_legacy
+
+from pathlib import Path
+import tempfile
+
+with tempfile.TemporaryDirectory() as scratch:
+    root = Path(scratch)
+    profile_text = (Path(owner_profile_repo) / ".agents/skills/external-critique/SKILL.md").read_text()
+
+    def fixture(name, runner, profile=profile_text, unscoped=False):
+        target = root / name
+        skill = target / ".agents/skills/external-critique"
+        skill.mkdir(parents=True)
+        (skill / "SKILL.md").write_text(profile)
+        script = target / "scripts/external-critique.sh" if unscoped else skill / "scripts/external_critique.sh"
+        script.parent.mkdir(parents=True, exist_ok=True)
+        script.write_text(runner)
+        return target
+
+    def script_row(result):
+        return next(row for row in result["signals"]["critique_profile_assessments"]
+                    if row["path"].endswith(".sh"))
+
+    default_opus = 'DEFAULT_SINGLE_MODEL="claude-opus-5-5"\nDEFAULT_SINGLE_EFFORT="max"\n'
+    unscoped_target = fixture("unrelated-runner", default_opus, unscoped=True)
+    docs = unscoped_target / "docs"
+    docs.mkdir()
+    (docs / "external-critique-profile.md").write_text(profile_text)
+    unscoped = run(str(unscoped_target))
+    assert script_row(unscoped)["disposition"] == "unresolved_no_owner_profile", unscoped
+    assert script_row(unscoped)["owner_profile_paths"] == [], unscoped
+    assert unscoped["signals"]["stale_critique_profile_evidence"] == [], unscoped
+
+    panel_in_default = run(str(fixture("panel-in-default",
+        'DEFAULT_SINGLE_MODEL="claude-sonnet-5-5"\nDEFAULT_SINGLE_EFFORT="high"\n')))
+    assert script_row(panel_in_default)["role"] == "default", panel_in_default
+    assert script_row(panel_in_default)["disposition"] == "conflicts_with_owner_profile", panel_in_default
+    assert panel_in_default["signals"]["evidence_class_counts"]["stale_critique_profile"] == 1, panel_in_default
+
+    contradiction = run(str(fixture("contradictory-default", default_opus,
+        profile_text + '\nThe default configured slot is claude-opus-9-1|max.\n')))
+    assert script_row(contradiction)["disposition"] == "unresolved_owner_declarations", contradiction
+    assert contradiction["signals"]["stale_critique_profile_evidence"] == [], contradiction
+
+    panel_same_model = run(str(fixture("same-model-two-efforts", default_opus +
+        'case "$RUN_MODE" in\nlatest-panel)\nappend_run "claude-opus-5-5" "high"\n;;\nesac\n',
+        profile_text.replace('claude-sonnet-5-5|high', 'claude-opus-5-5|high'))))
+    script_rows = [row for row in panel_same_model["signals"]["critique_profile_assessments"]
+                   if row["path"].endswith(".sh")]
+    assert {(row["effort"], row["role"]) for row in script_rows} == {
+        ("max", "default"), ("high", "latest-panel")}, panel_same_model
+    assert all(row["disposition"] == "owner_declared_supported" for row in script_rows), panel_same_model
+    assert panel_same_model["signals"]["stale_critique_profile_evidence"] == [], panel_same_model
+
+    two_owners_target = fixture("two-owner-declarations", default_opus)
+    nested_owner = two_owners_target / ".agents/skills/external-critique/profile/SKILL.md"
+    nested_owner.parent.mkdir()
+    nested_owner.write_text(profile_text.replace('claude-opus-5-5|max', 'claude-opus-9-1|max'))
+    two_owners = run(str(two_owners_target))
+    assert script_row(two_owners)["disposition"] == "unresolved_owner_declarations", two_owners
+    assert len(script_row(two_owners)["owner_profile_paths"]) == 2, two_owners
+    assert two_owners["signals"]["stale_critique_profile_evidence"] == [], two_owners
+
+    suffix = run(str(fixture("unknown-suffix",
+        'DEFAULT_SINGLE_MODEL="claude-opus-5-5-unlisted-preview"\nDEFAULT_SINGLE_EFFORT="max"\n')))
+    assert script_row(suffix)["model"] == "claude-opus-5-5-unlisted-preview", suffix
+    assert script_row(suffix)["disposition"] == "conflicts_with_owner_profile", suffix
+    assert not any(pair.endswith("=>claude-opus-5|max") for pair in
+                   suffix["signals"]["detected_model_effort_pairs"]), suffix
+    assert suffix["signals"]["provider_availability"] == "not_evaluated", suffix
 
 print("External critique health detector semantics passed.")
 PY

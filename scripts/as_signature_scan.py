@@ -933,9 +933,10 @@ EXTERNAL_CRITIQUE_CANONICAL_MODEL_EFFORT_PAIRS = frozenset(
     }
 )
 EXTERNAL_CRITIQUE_CONFIGURED_MODEL_PATTERN = re.compile(
-    r"\b(?:claude-(?:opus|sonnet|haiku)-[0-9]+(?:\.[0-9]+)*|"
+    r"\b(?:claude-(?:opus|sonnet|haiku|fable)-[0-9]+(?:[.-][0-9]+)*"
+    r"(?:-[a-z][a-z0-9]*(?:-[a-z0-9]+)*)?|"
     r"gemini-[0-9]+(?:\.[0-9]+)*(?:-[a-z0-9]+)*|"
-    r"gpt-[0-9]+(?:\.[0-9]+)*(?:-[a-z0-9]+)*)\b",
+    r"gpt-[0-9]+(?:\.[0-9]+)*(?:-[a-z0-9]+)*)(?![A-Za-z0-9_.:-])",
     re.IGNORECASE,
 )
 EXTERNAL_CRITIQUE_EFFORT_PATTERN = (
@@ -1329,6 +1330,132 @@ def external_critique_has_bma_canonical_drift(text: str) -> bool:
     return BMA_TRANSLATION_PATTERN.search(text) is None
 
 
+def external_critique_profile_owner(path: str) -> str:
+    """Bind a skill runner to its own skill, retaining other routes separately."""
+    parts = path.split("/")
+    for prefix in ((".agents", "skills"), (".github", "skills"), ("skills",)):
+        if tuple(parts[:len(prefix)]) == prefix and len(parts) > len(prefix):
+            return "/".join(parts[:len(prefix) + 1])
+    return path
+
+
+def external_critique_slot_roles(
+    path: str, text: str,
+) -> dict[tuple[str, str | None], set[str]]:
+    """Read explicit default/panel roles without inferring provider support."""
+    roles: dict[tuple[str, str | None], set[str]] = {}
+    current_role = ""
+    context_lines = 0
+    efforts_by_key = {
+        external_critique_slot_key(match.group(1)): match.group(2).lower()
+        for match in EXTERNAL_CRITIQUE_EFFORT_ASSIGNMENT_PATTERN.finditer(text)
+    }
+    for line in text.splitlines():
+        if path.endswith(".sh"):
+            if line.lstrip().startswith("#"):
+                continue
+            if re.match(r"\s*latest-panel\)", line):
+                current_role = "latest-panel"
+            elif re.match(r"\s*;;", line):
+                current_role = ""
+            model = EXTERNAL_CRITIQUE_MODEL_ASSIGNMENT_PATTERN.search(line)
+            if model and "DEFAULT" in model.group(1):
+                slot = (model.group(2).lower(), efforts_by_key.get(
+                    external_critique_slot_key(model.group(1))))
+                roles.setdefault(slot, set()).add("default")
+            for match in EXTERNAL_CRITIQUE_APPEND_RUN_PATTERN.finditer(line):
+                if current_role:
+                    roles.setdefault(
+                        (match.group(1).lower(), match.group(2).lower()), set()
+                    ).add(current_role)
+        else:
+            if re.search(r"\bdefault\b", line, re.IGNORECASE):
+                current_role = "default"
+                context_lines = 3
+            elif re.search(r"\blatest-panel\b", line, re.IGNORECASE):
+                current_role = "latest-panel"
+                context_lines = 3
+            elif not line.strip() or line.lstrip().startswith("#") or not context_lines:
+                current_role = ""
+            for match in EXTERNAL_CRITIQUE_PIPE_PAIR_PATTERN.finditer(line):
+                if current_role:
+                    roles.setdefault(
+                        (match.group(1).lower(), match.group(2).lower()), set()
+                    ).add(current_role)
+            if not line.lstrip().startswith(("-", "*")):
+                context_lines = max(0, context_lines - 1)
+    return roles
+
+
+def external_critique_profile_assessments(
+    surfaces: dict[str, str],
+    slots_by_path: dict[str, set[tuple[str, str | None]]],
+) -> list[dict[str, Any]]:
+    """Compare configuration with live owner declarations, never a global roster."""
+    declarations = {
+        path: external_critique_slot_roles(path, text)
+        for path, text in surfaces.items()
+        if path.endswith("/SKILL.md")
+        or (
+            external_critique_role(path) in {"docs", "agent_instruction"}
+            and EXTERNAL_CRITIQUE_PROFILE_POINTER in text
+        )
+    }
+    declarations = {path: slots for path, slots in declarations.items() if slots}
+    assessments = []
+    for path, slots in sorted(slots_by_path.items()):
+        owner = external_critique_profile_owner(path)
+        applicable = {
+            source: supported
+            for source, supported in declarations.items()
+            if external_critique_profile_owner(source) == owner
+        }
+        configured_roles = external_critique_slot_roles(path, surfaces[path])
+        for model, effort in sorted(slots, key=lambda slot: (slot[0], slot[1] or "")):
+            roles = configured_roles.get((model, effort), set())
+            role = next(iter(roles)) if len(roles) == 1 else None
+            supported_by_role = {
+                configured_role: {
+                    slot for declarations_by_slot in applicable.values()
+                    for slot, declared_roles in declarations_by_slot.items()
+                    if configured_role in declared_roles
+                } for configured_role in roles
+            }
+            contradictory = any(
+                (configured_role == "default" and len(supported) > 1)
+                or len({
+                    frozenset(slot for slot, declared_roles in declared.items()
+                              if configured_role in declared_roles)
+                    for declared in applicable.values()
+                    if any(configured_role in declared_roles
+                           for declared_roles in declared.values())
+                }) > 1
+                for configured_role, supported in supported_by_role.items()
+            )
+            if effort is None:
+                disposition = "unresolved_missing_effort"
+            elif not applicable:
+                disposition = "unresolved_no_owner_profile"
+            elif not roles or not all(supported_by_role.values()):
+                disposition = "unresolved_profile_role"
+            elif contradictory:
+                disposition = "unresolved_owner_declarations"
+            elif all((model, effort) in supported for supported in supported_by_role.values()):
+                disposition = "owner_declared_supported"
+            else:
+                disposition = "conflicts_with_owner_profile"
+            assessments.append({
+                "path": path,
+                "model": model,
+                "effort": effort,
+                "role": role,
+                "roles": sorted(roles),
+                "disposition": disposition,
+                "owner_profile_paths": sorted(applicable),
+            })
+    return assessments
+
+
 def external_critique_health(texts: dict[str, str]) -> dict[str, Any]:
     evidence_texts = owner_evidence_texts(texts)
     responder_truth_files = rels_matching(
@@ -1385,18 +1512,21 @@ def external_critique_health(texts: dict[str, str]) -> dict[str, Any]:
         for path, text in live_profile_surfaces.items()
         if (slots := external_critique_configured_slots(path, text))
     }
-    stale_slots_by_path = {
-        path: {
-            (model, effort)
-            for model, effort in slots
-            if effort is None
-            or (model, effort) not in EXTERNAL_CRITIQUE_CANONICAL_MODEL_EFFORT_PAIRS
-        }
-        for path, slots in configured_slots_by_path.items()
-    }
-    stale_slots_by_path = {
-        path: slots for path, slots in stale_slots_by_path.items() if slots
-    }
+    profile_assessments = external_critique_profile_assessments(
+        live_profile_surfaces, configured_slots_by_path
+    )
+    stale_slots_by_path: dict[str, set[tuple[str, str | None]]] = {}
+    for assessment in profile_assessments:
+        if assessment["disposition"] in {
+            "conflicts_with_owner_profile", "unresolved_missing_effort",
+        }:
+            stale_slots_by_path.setdefault(assessment["path"], set()).add(
+                (assessment["model"], assessment["effort"])
+            )
+    unresolved_profile_paths = sorted({
+        row["path"] for row in profile_assessments
+        if row["disposition"].startswith("unresolved_")
+    })
     legacy_gpt_slots_by_path = {
         path: {(model, effort) for model, effort in slots if model == "gpt-5.5"}
         for path, slots in configured_slots_by_path.items()
@@ -1501,6 +1631,7 @@ def external_critique_health(texts: dict[str, str]) -> dict[str, Any]:
         "contract_version_drift": 0,
         "prompt_only_external_critique": 0,
         "model_runtime_truth_missing": 0,
+        "unresolved_critique_profile": len(unresolved_profile_paths),
     }
     semantic_support_counts = Counter()
     class_evidence: list[str] = []
@@ -1597,7 +1728,8 @@ def external_critique_health(texts: dict[str, str]) -> dict[str, Any]:
             semantic_support_counts[f"role_{role}"] += 1
 
     active_evidence_classes = [
-        name for name, count in {**evidence_class_counts, **extra_drift_counts}.items() if count
+        name for name, count in {**evidence_class_counts, **extra_drift_counts}.items()
+        if count and name != "legacy_gpt_critique_slot"
     ]
     fired = legacy_health_fired or bool(active_evidence_classes)
     role_details = [
@@ -1641,6 +1773,10 @@ def external_critique_health(texts: dict[str, str]) -> dict[str, Any]:
                 f"{model}|{effort}"
                 for model, effort in EXTERNAL_CRITIQUE_CANONICAL_MODEL_EFFORT_PAIRS
             ),
+            "canonical_model_effort_pairs_scope": "historical_reference_only",
+            "critique_profile_assessments": profile_assessments,
+            "unresolved_critique_profile_paths": unresolved_profile_paths,
+            "provider_availability": "not_evaluated",
             "live_external_critique_mechanism_count": len(live_profile_surfaces),
             "live_external_critique_mechanism_paths": sorted(live_profile_surfaces),
             "live_external_critique_mechanism_paths_by_role": {

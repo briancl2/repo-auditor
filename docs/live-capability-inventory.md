@@ -71,8 +71,9 @@ Every new path must also be named here.
 | `Makefile` | owner/core convergence defaults |
 | `detection-signatures/DS-43-plus.md` | retired and narrowed AS documentation |
 | `docs/agent-operations.md` | current runtime and fixture scope |
+| `docs/invocation-contract.md` | AS-08 owner-profile evidence and historical receipt scope |
 | `docs/live-capability-inventory.md` | owner manifest |
-| `scripts/as_signature_scan.py` | retired registry/evaluators and narrowed AS-43 |
+| `scripts/as_signature_scan.py` | retired registry/evaluators, narrowed AS-43, and owner-bounded AS-08 profile evidence |
 | `scripts/check.sh` | current script count and convergence defaults |
 | `scripts/detect-automation-theater.sh` | zero-match counting repair |
 | `scripts/detect-new-signatures.sh` | retired runner entries |
@@ -82,6 +83,7 @@ Every new path must also be named here.
 | `tests/test-as-signatures.sh` | active family registry and smoke fixtures |
 | `tests/test-audit-deep-activation.sh` | deep caller semantic regression fixture |
 | `tests/test-capability-placement-gap.sh` | narrowed AS-43 behavior fixtures |
+| `tests/test-external-critique-health.sh` | AS-08 supported, conflicting, missing-effort, foreign, and unresolved profile controls |
 | `tests/test-compact-ordinary-task-signatures.sh` | compact ordinary-task and retained-risk fixtures |
 | `tests/test-owner-convergence.sh` | current convergence receipts |
 | `tests/test-work-management-replay.sh` | retained work-management replay fixtures |

@@ -9,6 +9,32 @@
 | MODE | No | `standard` (default) or `deep` |
 | SNAPSHOT_DIR | Snapshot mode only | Directory to create for an explicit clean HEAD snapshot |
 
+## External critique profile evidence
+
+AS-08 preserves its historical v1.2 `canonical_model_effort_pairs` field with
+`canonical_model_effort_pairs_scope=historical_reference_only`. That roster
+cannot establish a current model replacement or provider availability.
+
+`critique_profile_assessments` binds each detected path/model/effort to an
+applicable live owner declaration and its `owner_profile_paths`. A skill
+runner uses its own skill's declaration. A foreign skill does not supply that
+authority. Unassociated top-level routes stay unresolved; a pointer elsewhere
+in the repository creates no route association. Each assessment retains
+`roles` (default/latest-panel) and a singular `role` when unambiguous. A panel
+declaration cannot support a different default slot. Contradictory declarations
+remain unresolved.
+The dispositions are `owner_declared_supported`,
+`conflicts_with_owner_profile`, `unresolved_missing_effort`, and
+`unresolved_no_owner_profile`, `unresolved_profile_role`, and
+`unresolved_owner_declarations`. Missing effort remains actionable. Declared
+support describes source configuration for that role, not account entitlement.
+
+Existing detected-pair, live-path, stale, legacy-model, and missing-effort
+fields retain their shapes. Legacy-model observations alone do not establish
+drift. Unresolved cases retain their paths for owner verification.
+`provider_availability=not_evaluated` applies to every result. Other AS-08
+semantic findings remain independent of the model-profile comparison.
+
 ## Additive Pilot
 
 The repo also exposes an additive token-efficiency replay path:
