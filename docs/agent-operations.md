@@ -26,10 +26,20 @@ graduation status of the currently graduated/retained detector subset are in
 
 ## Deep-mode agents
 
-The retained `.agents/*.agent.md` files are deep-mode domain auditors and the
-audit synthesis surface. They are single-level, bounded, read-only target
-inspectors. Deep mode is opt-in and each domain auditor inspects at most 30
-files.
+Owner decision, November 29, 2026:
+[issue #231](https://github.com/briancl2/repo-auditor/issues/231) applies Brian's
+direction to retire low-value Copilot functions and replace high-value functions
+with Codex. This owner found no selected semantic workload for the optional
+six-domain pass and chose retirement. Brian subsequently commissioned completion
+of #231, explicitly including settlement of this legacy executable. Its former
+opt-in capability is intentionally withdrawn; retaining deterministic target
+signatures is a separate supported duty. This decision is independent of the
+availability of a provider or future Copilot allowance.
+
+The retained `.agents/*.agent.md` files are historical domain instructions,
+not a live dispatch surface. The Copilot deep runner is retired and exits 69
+before target/output activity. A real selected semantic workload would need
+its own owner-qualified route; no future allowance reactivates this runner.
 
 The retained skills are:
 
@@ -76,8 +86,12 @@ emit private names or content.
 
 ## Review and recovery
 
-`make review` reads the staged diff, suppresses inherited stdin, and fails closed
-at its bounded timeout. It is review evidence, not merge authority.
+`make review` loads the committed owner binding, which reads the immutable Core
+launcher/runner at 7a74264e8e36e9e34804883710dd04ed73a679fe. It reviews exact
+HEAD/index objects under base policy, excludes working-tree residue and fails
+closed on missing/wrong verdict, timeout, unsupported binary or blocking findings.
+It is review evidence, not merge authority. See the local reviewing-code-locally
+skill for external review of changes to this binding.
 
 Recovery for an owner change is ordinary Git revert from the owner PR. Audit
 target recovery is out of scope because repo-auditor never mutates targets.

@@ -13,7 +13,7 @@ help:
 	@echo "  make audit TARGET=<path>       Standard deterministic audit"
 	@echo "  make audit-snapshot TARGET=<path> OUTPUT_DIR=<dir> SNAPSHOT_DIR=<dir>"
 	@echo "  make audit-quick TARGET=<path> Quick pre-scan only"
-	@echo "  make audit-deep TARGET=<path>  Opt-in deep audit"
+	@echo "  make audit-deep TARGET=<path>  Retired: nonzero Make status; direct script exits 69"
 	@echo "  make check                     Pre-commit + convergence gate"
 	@echo "  make test                      Run all tests"
 	@echo "  make validate                  Validate schemas"
@@ -21,7 +21,15 @@ help:
 	@echo "  make review                    Review the staged diff"
 
 review:
-	@bash .agents/skills/reviewing-code-locally/scripts/local_review.sh
+	@set -eu; program="$$(/usr/bin/python3 -I -B -c 'import os,subprocess,sys; \
+environment={"PATH":"/usr/bin:/bin","GIT_CONFIG_NOSYSTEM":"1","GIT_CONFIG_GLOBAL":"/dev/null","GIT_NO_LAZY_FETCH":"1","GIT_TERMINAL_PROMPT":"0","GIT_ASKPASS":"/usr/bin/false","GCM_INTERACTIVE":"never","GIT_ALLOW_PROTOCOL":""}; \
+root=subprocess.check_output(["/usr/bin/git","rev-parse","--show-toplevel"],env=environment,timeout=5).decode().rstrip("\n"); \
+sys.exit("Review stopped: recipe directory is not repository root") if os.path.realpath(root) != os.path.realpath(os.getcwd()) else None; \
+config=subprocess.run(["/usr/bin/git","config","--includes","--get-regexp",r"^(extensions\.partialclone|remote\..*\.(promisor|partialclonefilter))$$"],env=environment,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=5); \
+sys.exit("Review stopped: partial owner checkouts are unsupported") if config.returncode == 0 else None; \
+sys.exit("Review stopped: owner checkout is unavailable") if config.returncode != 1 else None; \
+sys.stdout.buffer.write(subprocess.check_output(["/usr/bin/git","--no-replace-objects","cat-file","blob","HEAD:scripts/review-staged.sh"],env=environment,timeout=10))')"; /bin/bash -p -c "$$program"
+# Core citation: .agents/skills/reviewing-code-locally/scripts/local_review.sh
 
 audit:
 	@echo "=== repo-auditor: Standard Mode (deterministic) ==="
@@ -38,8 +46,8 @@ measure-dual-inventory-cap-curve:
 	@python3 scripts/measure-dual-inventory-cap-curve.py "$(TARGET)" "$(OUTPUT_DIR)" --caps "$${CAPS:-200,1000,2500,5000}"
 
 audit-deep:
-	@mkdir -p $(OUTPUT_DIR)
-	@bash scripts/repo-auditor.sh "$(TARGET)" "$(OUTPUT_DIR)" --mode deep
+	@echo "ERROR: Copilot deep dispatch retired; use the standard deterministic audit." >&2
+	@exit 69
 
 audit-quick:
 	@mkdir -p $(OUTPUT_DIR)

@@ -11,10 +11,10 @@ make audit TARGET=~/repos/some-target-repo
 make audit-snapshot TARGET=~/repos/some-target-repo \
   OUTPUT_DIR=./audit-output SNAPSHOT_DIR=./audit-snapshot
 make audit-quick TARGET=~/repos/some-target-repo
-make audit-deep TARGET=~/repos/some-target-repo
 ```
 
-Standard mode is deterministic. Deep mode is opt-in. A clean-head snapshot is
+Standard mode is deterministic. The unused Copilot deep dispatch is retired
+and --mode deep stops with exit 69 before target/output activity. A clean-head snapshot is
 explicit and carries provenance; it does not silently replace live target
 truth.
 
@@ -59,3 +59,10 @@ make review
 `make check` is the pre-commit gate. GitHub requires `Pre-commit gate`,
 `Schema validation`, and `Test suite`. Target repositories remain read-only
 through every mode and test.
+
+
+The independent make review route consumes the immutable Core edition
+7a74264e8e36e9e34804883710dd04ed73a679fe through scripts/review-staged.sh.
+CORE_REVIEW_PACKAGE selects a checkout containing it (default
+~/repos/repo-agent-core). No Copilot, model, provider or executable fallback is
+allowed. Review-machine changes use the published external launcher first.

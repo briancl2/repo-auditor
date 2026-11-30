@@ -28,8 +28,8 @@ jobs:
       # A successor owner change must deliberately re-pin this invariant.
       - name: Verify frozen owner base
         env:
-          EVENT_OWNER_BASE: ${{ github.event.pull_request.base.sha || '668259e41870793e501392907c983fb5146c68d6' }}
-          EXPECTED_OWNER_BASE: 668259e41870793e501392907c983fb5146c68d6
+          EVENT_OWNER_BASE: ${{ github.event.pull_request.base.sha || '457ed285cf758983781947bc2258937f117a745c' }}
+          EXPECTED_OWNER_BASE: 457ed285cf758983781947bc2258937f117a745c
         run: test "$EVENT_OWNER_BASE" = "$EXPECTED_OWNER_BASE"
       - name: Check out frozen compatible core baseline
         uses: actions/checkout@v4
@@ -59,11 +59,21 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Fetch published review contract for provider-free binding control
+        run: |
+          set -euo pipefail
+          package="$RUNNER_TEMP/auditor-core-review"
+          /usr/bin/git init --quiet "$package"
+          /usr/bin/git -C "$package" fetch --no-tags --depth=1 \
+            https://github.com/briancl2/repo-agent-core.git \
+            7a74264e8e36e9e34804883710dd04ed73a679fe
       - name: Run all tests
         env:
           CLOSURE_PHASE: test
           PARENT_COMMAND: make test
           CLOSURE_IDENTITY_RECEIPT_PATH: ${{ runner.temp }}/closure-identity-test.json
+          CORE_REVIEW_PACKAGE: ${{ runner.temp }}/auditor-core-review
+          REVIEW_REQUIRE_PUBLISHED_CONTROL: '1'
         run: make test
 
   validate:

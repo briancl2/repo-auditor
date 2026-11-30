@@ -1,101 +1,42 @@
 ---
 name: reviewing-code-locally
-description: "Fast local code review of staged changes via Copilot CLI. Pipes git diff into copilot -p with full file context and a generic review prompt. Repo-specific rules load automatically from AGENTS.md. Use when you want a quick pre-commit review without the PR overhead. Keywords: code review, local review, make review, pre-commit, staged changes."
-license: MIT
-metadata:
-  author: briancl2
-  version: "1.0"
-  category: system
+description: Review exact staged Git work through the pinned published Core Codex reviewer.
 ---
 
-# Review Code Locally
+# Review staged work
 
-Fast local code review of staged git changes via Copilot CLI. Reviews staged diffs with full file context, applying repo-specific rules from `AGENTS.md` automatically.
+Run make review before committing. The committed owner binding reads Core's
+immutable launcher, runner and fallback rubric at
+7a74264e8e36e9e34804883710dd04ed73a679fe. Set CORE_REVIEW_PACKAGE to a Core
+checkout containing that revision, or use the default ~/repos/repo-agent-core.
 
-## Quick Start
+The reviewer selects the actual HEAD tree and index, excludes unstaged and
+untracked content, applies base owner policy and binds its verdict to both trees.
+Missing input, unsupported binary, timeout, malformed/wrong-tree verdict and
+blocking findings stop the command. It has no Copilot or provider fallback.
+The qualified route uses the existing ChatGPT seat with Astra/high and the exact
+tool-isolated binary profile; read-only sandbox alone is not no-tools proof.
+The live profile is the qualified macOS ChatGPT Codex bundle. The owner
+bootstrap uses trusted host Git/Bash and system tools plus that bundle in its
+child PATH. This does not qualify arbitrary caller-chosen executables or another
+CLI installation. Gate edits use the external invocation with a known toolchain.
+The binding checks the published SHA-256 of the launcher, Python runner and
+fallback rubric before evaluation. This verifies those selected bytes and
+requires the trusted store to remain protected while dependencies are read;
+it is not authentication of an arbitrary host or mutable package.
+The binding rejects partial/promisor packages, disables lazy fetch and credential
+prompts, and bounds the configuration read to five seconds and each asset read
+to ten seconds. Supply the locally available published edition before review.
+Both bootstrap reads deny all Git transport protocols, including on Git 2.39
+where the newer no-lazy-fetch variable alone is insufficient. See the
+[Git transport allowlist contract](https://git-scm.com/docs/git/2.39.0#Documentation/git.txt-GITALLOWPROTOCOL).
 
-```bash
-git add <files>
-make review
-```
+For edits to Make/review machinery use the immutable external invocation in the
+[published Core skill](https://github.com/briancl2/repo-agent-core/blob/7a74264e8e36e9e34804883710dd04ed73a679fe/.agents/skills/reviewing-code-locally/SKILL.md)
+from the target directory. Do not execute a proposed review recipe as authority.
+The whole candidate must fit the 500000-byte bound; use independently meaningful
+real consecutive commits with full reviews when needed, never a fake index.
 
-## How It Works
-
-```mermaid
-flowchart LR
-    STAGE["git add"] --> SCRIPT["scripts/local_review.sh"]
-    SCRIPT --> DIFF["git diff --cached"]
-    SCRIPT --> CTX["Full file contents"]
-    SCRIPT --> PROMPT["Review prompt template"]
-    DIFF --> COMBINE["Assemble prompt"]
-    CTX --> COMBINE
-    PROMPT --> COMBINE
-    COMBINE --> CLI["copilot -p"]
-    CLI --> STDOUT["Findings → terminal"]
-```
-
-## Workflow / Steps
-
-### Step 1: Stage changes
-
-Stage the files you want reviewed:
-```bash
-git add <files>
-```
-
-### Step 2: Run review
-
-```bash
-make review
-```
-
-The script:
-1. Captures `git diff --cached`
-2. Reads full contents of each changed file (up to 500 lines per file)
-3. Substitutes diff + file context into the review prompt template
-4. Runs `copilot -p "<prompt>" --no-color -s` with stdin suppressed
-5. Fails closed on timeout instead of hanging indefinitely
-6. Prints findings to stdout
-
-### Step 3: Act on findings
-
-Review the severity-tagged findings and fix as needed. Re-stage and re-run.
-
-## Review Prompt
-
-The review prompt is stored at `references/review-prompt.md` within this skill directory. It is **generic** — it works in any repo. Repo-specific rules (deletion discipline, governed paths, artifact cleanliness, etc.) are picked up automatically from `AGENTS.md`, which Copilot CLI loads by default.
-
-The prompt covers:
-- **Correctness** — bugs, security, dead code, error handling
-- **Cross-File Consistency** — undefined terms, broken references, heading hierarchy
-- **Language-Specific Quality** — shell, Python, YAML, Markdown
-- **Style** — only when it meaningfully hurts readability
-
-## Output Format
-
-Findings use severity levels: `CRITICAL`, `HIGH`, `MEDIUM`, `LOW`, `NIT`.
-
-Each finding includes file path, line range, description, and suggested fix. Ends with a one-line summary count.
-
-## Known Limitations
-
-- **ARG_MAX**: Prompt is passed as a CLI argument (`copilot -p`). Capped at 500KB to leave headroom for macOS ARG_MAX (~1MB including env).
-- **Timeout**: `REVIEW_TIMEOUT_SECONDS` defaults to 900 seconds; timeout exits 124 and does not print a success completion.
-- **File context reads working tree**: File contents come from the working tree, not the staged index.
-- **Large files skipped**: Files over 500 lines are excluded from context to avoid prompt bloat.
-- **Placeholder collision**: If a diff contains the literal strings `{{DIFF}}` or `{{FILE_CONTEXT}}`, the awk substitution will misfire.
-
-## Done When
-
-- `make review` with nothing staged prints "Nothing staged" and exits 1
-- `make review` with staged changes prints severity-tagged findings to stdout
-- Copilot child stdin is `/dev/null`, so inherited terminal/stdin streams cannot hang the review
-- Timeout failures exit nonzero without `Review complete.`
-- Repo-specific rules surface via auto-loaded `AGENTS.md`
-- Review completes in under 30 seconds for typical diffs (<500 lines)
-
-## Integration / Invoked By
-
-- Manual invocation via `make review`
-- Can be integrated into pre-commit hooks
-- Referenced by `AGENTS.md` Testing Workflow section
+Review is evidence, not publication or merge authority. Preserve applicable
+owner checks and resolve substantive findings. No future Copilot allowance
+reactivates the removed executable.
