@@ -33,7 +33,7 @@ fi
 
 CI_BASE_COUNT=$(
     git -C "$ROOT" show :.github/workflows/ci.yml \
-        | grep -c 'f9e046aad7f8508a6656cd1949b52d03caa99471' \
+        | grep -c '668259e41870793e501392907c983fb5146c68d6' \
         || true
 )
 if [ "$CI_BASE_COUNT" -eq 2 ]; then
@@ -45,7 +45,7 @@ fi
 for expected in \
     '"deleted_paths": 4' \
     '"rollback_paths": 4' \
-    '"changed_retained_paths": 18' \
+    '"changed_retained_paths": 20' \
     '"new_paths": 2' \
     '"core_export_rows": 6' \
     '"core_caller_checks": 6' \
